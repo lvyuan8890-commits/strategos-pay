@@ -1,0 +1,561 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Strategos — Risk Audit Checkout</title>
+  <meta name="description" content="Institutional-grade crypto trading thesis stress test. Pay 1 USDC on Base Chain." />
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/ethers/6.13.4/ethers.umd.min.js"></script>
+  <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;700&family=Inter:wght@300;400;500;600&display=swap" rel="stylesheet" />
+  <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+    :root {
+      --bg-primary: #0a0a0f;
+      --bg-card: #12121a;
+      --bg-card-hover: #1a1a25;
+      --border: #1e1e2e;
+      --border-glow: #2d5af0;
+      --text-primary: #e8e8ed;
+      --text-secondary: #6b6b80;
+      --text-dim: #44445a;
+      --accent: #2d5af0;
+      --accent-glow: rgba(45, 90, 240, 0.15);
+      --success: #00d67e;
+      --error: #f04040;
+      --warning: #f0a030;
+      --mono: 'JetBrains Mono', monospace;
+      --sans: 'Inter', -apple-system, sans-serif;
+    }
+
+    body {
+      font-family: var(--sans);
+      background: var(--bg-primary);
+      color: var(--text-primary);
+      min-height: 100vh;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      overflow: hidden;
+    }
+
+    /* Ambient grid background */
+    body::before {
+      content: '';
+      position: fixed;
+      inset: 0;
+      background:
+        linear-gradient(rgba(45, 90, 240, 0.03) 1px, transparent 1px),
+        linear-gradient(90deg, rgba(45, 90, 240, 0.03) 1px, transparent 1px);
+      background-size: 60px 60px;
+      pointer-events: none;
+    }
+
+    /* Radial glow */
+    body::after {
+      content: '';
+      position: fixed;
+      top: -200px;
+      left: 50%;
+      transform: translateX(-50%);
+      width: 800px;
+      height: 600px;
+      background: radial-gradient(ellipse, rgba(45, 90, 240, 0.08) 0%, transparent 70%);
+      pointer-events: none;
+    }
+
+    .container {
+      position: relative;
+      z-index: 1;
+      width: 100%;
+      max-width: 480px;
+      padding: 20px;
+    }
+
+    /* Logo mark */
+    .logo {
+      width: 48px;
+      height: 48px;
+      margin: 0 auto 28px;
+      border: 2px solid var(--border);
+      border-radius: 12px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-family: var(--mono);
+      font-weight: 700;
+      font-size: 22px;
+      color: var(--accent);
+      background: var(--bg-card);
+      letter-spacing: -1px;
+    }
+
+    h1 {
+      font-family: var(--mono);
+      font-size: 24px;
+      font-weight: 700;
+      text-align: center;
+      letter-spacing: -0.5px;
+      margin-bottom: 8px;
+    }
+
+    .subtitle {
+      text-align: center;
+      font-size: 13px;
+      color: var(--text-secondary);
+      margin-bottom: 36px;
+      line-height: 1.5;
+    }
+
+    /* Card */
+    .card {
+      background: var(--bg-card);
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      padding: 32px 28px;
+      transition: border-color 0.3s;
+    }
+
+    .card:hover { border-color: var(--border-glow); }
+
+    /* Payment details rows */
+    .detail-row {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      padding: 12px 0;
+      border-bottom: 1px solid var(--border);
+    }
+
+    .detail-row:last-of-type { border-bottom: none; }
+
+    .detail-label {
+      font-size: 12px;
+      color: var(--text-secondary);
+      text-transform: uppercase;
+      letter-spacing: 0.5px;
+    }
+
+    .detail-value {
+      font-family: var(--mono);
+      font-size: 13px;
+      color: var(--text-primary);
+    }
+
+    .detail-value.amount {
+      font-size: 18px;
+      font-weight: 700;
+      color: var(--accent);
+    }
+
+    .detail-value.address {
+      font-size: 11px;
+      color: var(--text-dim);
+      max-width: 220px;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      cursor: pointer;
+      transition: color 0.2s;
+    }
+
+    .detail-value.address:hover { color: var(--text-primary); }
+
+    /* Main button */
+    .btn {
+      width: 100%;
+      margin-top: 28px;
+      padding: 16px;
+      font-family: var(--mono);
+      font-size: 14px;
+      font-weight: 600;
+      letter-spacing: 0.5px;
+      border: none;
+      border-radius: 12px;
+      cursor: pointer;
+      transition: all 0.25s ease;
+      position: relative;
+      overflow: hidden;
+    }
+
+    .btn-primary {
+      background: var(--accent);
+      color: #fff;
+      box-shadow: 0 4px 20px rgba(45, 90, 240, 0.3);
+    }
+
+    .btn-primary:hover:not(:disabled) {
+      transform: translateY(-1px);
+      box-shadow: 0 6px 30px rgba(45, 90, 240, 0.4);
+    }
+
+    .btn-primary:active:not(:disabled) { transform: translateY(0); }
+
+    .btn:disabled {
+      opacity: 0.5;
+      cursor: not-allowed;
+      transform: none !important;
+    }
+
+    .btn-success {
+      background: var(--success);
+      color: #0a0a0f;
+      box-shadow: 0 4px 20px rgba(0, 214, 126, 0.3);
+    }
+
+    /* Status area */
+    .status {
+      margin-top: 20px;
+      padding: 14px 16px;
+      border-radius: 10px;
+      font-size: 12px;
+      font-family: var(--mono);
+      line-height: 1.6;
+      text-align: center;
+      display: none;
+      animation: fadeIn 0.3s ease;
+    }
+
+    .status.show { display: block; }
+    .status.info { background: var(--accent-glow); color: var(--accent); border: 1px solid rgba(45, 90, 240, 0.2); }
+    .status.success { background: rgba(0, 214, 126, 0.08); color: var(--success); border: 1px solid rgba(0, 214, 126, 0.2); }
+    .status.error { background: rgba(240, 64, 64, 0.08); color: var(--error); border: 1px solid rgba(240, 64, 64, 0.2); }
+    .status.warning { background: rgba(240, 160, 48, 0.08); color: var(--warning); border: 1px solid rgba(240, 160, 48, 0.2); }
+
+    /* TX hash result */
+    .tx-hash {
+      display: inline-block;
+      margin-top: 8px;
+      padding: 6px 12px;
+      background: rgba(0, 214, 126, 0.1);
+      border-radius: 6px;
+      font-family: var(--mono);
+      font-size: 11px;
+      color: var(--success);
+      word-break: break-all;
+      cursor: pointer;
+      transition: background 0.2s;
+    }
+
+    .tx-hash:hover { background: rgba(0, 214, 126, 0.2); }
+
+    /* Footer */
+    .footer {
+      margin-top: 28px;
+      text-align: center;
+      font-size: 11px;
+      color: var(--text-dim);
+      line-height: 1.6;
+    }
+
+    .footer a {
+      color: var(--text-secondary);
+      text-decoration: none;
+      border-bottom: 1px solid var(--border);
+      transition: color 0.2s;
+    }
+
+    .footer a:hover { color: var(--text-primary); }
+
+    /* Spinner */
+    .spinner {
+      display: inline-block;
+      width: 14px;
+      height: 14px;
+      border: 2px solid rgba(255,255,255,0.3);
+      border-top-color: #fff;
+      border-radius: 50%;
+      animation: spin 0.6s linear infinite;
+      margin-right: 8px;
+      vertical-align: middle;
+    }
+
+    @keyframes spin { to { transform: rotate(360deg); } }
+    @keyframes fadeIn { from { opacity: 0; transform: translateY(4px); } to { opacity: 1; transform: translateY(0); } }
+
+    /* Pulse effect for connected state */
+    .connected-dot {
+      display: inline-block;
+      width: 8px;
+      height: 8px;
+      background: var(--success);
+      border-radius: 50%;
+      margin-right: 6px;
+      animation: pulse 2s ease infinite;
+    }
+
+    @keyframes pulse {
+      0%, 100% { box-shadow: 0 0 0 0 rgba(0, 214, 126, 0.4); }
+      50% { box-shadow: 0 0 0 6px rgba(0, 214, 126, 0); }
+    }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <div class="logo">S</div>
+    <h1>Strategos Risk Audit</h1>
+    <p class="subtitle">Institutional-grade stress test. Fee: 1 USDC on Base Chain.</p>
+
+    <div class="card">
+      <div class="detail-row">
+        <span class="detail-label">Network</span>
+        <span class="detail-value">Base Mainnet</span>
+      </div>
+      <div class="detail-row">
+        <span class="detail-label">Token</span>
+        <span class="detail-value">USDC</span>
+      </div>
+      <div class="detail-row">
+        <span class="detail-label">Amount</span>
+        <span class="detail-value amount">1.00 USDC</span>
+      </div>
+      <div class="detail-row">
+        <span class="detail-label">Recipient</span>
+        <span class="detail-value address" id="recipientAddr" title="Click to copy">0x93C41A1AF0C6684B0420Be2A6D7f339506471A60</span>
+      </div>
+
+      <button class="btn btn-primary" id="mainBtn">Connect Wallet</button>
+
+      <div class="status" id="status"></div>
+    </div>
+
+    <div class="footer">
+      After payment, copy the TxHash and return to<br />
+      <a href="https://t.me" target="_blank">Strategos Telegram Bot</a>
+    </div>
+  </div>
+
+  <script>
+    // ══════════════════════════════════════════════════
+    //  Config
+    // ══════════════════════════════════════════════════
+    const CONFIG = {
+      chainId: 8453,
+      chainIdHex: '0x2105',
+      rpcUrl: 'https://mainnet.base.org',
+      chainName: 'Base',
+      receiver: '0x93C41A1AF0C6684B0420Be2A6D7f339506471A60',
+      usdcContract: '0x833589fCD6eDb6E08f4c7C32D4f71b54bdA02913',
+      usdcDecimals: 6,
+      amount: 1_000_000n // 1 USDC
+    };
+
+    const ERC20_ABI = [
+      'function transfer(address to, uint256 amount) returns (bool)',
+      'function balanceOf(address owner) view returns (uint256)'
+    ];
+
+    // ══════════════════════════════════════════════════
+    //  State
+    // ══════════════════════════════════════════════════
+    let provider = null;
+    let signer = null;
+    let userAddress = null;
+    let currentState = 'disconnected'; // disconnected | connected | paying | done
+
+    const btn = document.getElementById('mainBtn');
+    const statusEl = document.getElementById('status');
+
+    // ══════════════════════════════════════════════════
+    //  UI Helpers
+    // ══════════════════════════════════════════════════
+    function setStatus(msg, type = 'info') {
+      statusEl.className = `status show ${type}`;
+      statusEl.innerHTML = msg;
+    }
+
+    function clearStatus() {
+      statusEl.className = 'status';
+      statusEl.innerHTML = '';
+    }
+
+    function setButton(text, disabled = false, className = 'btn btn-primary') {
+      btn.innerHTML = text;
+      btn.disabled = disabled;
+      btn.className = className;
+    }
+
+    // ══════════════════════════════════════════════════
+    //  Copy address on click
+    // ══════════════════════════════════════════════════
+    document.getElementById('recipientAddr').addEventListener('click', () => {
+      navigator.clipboard.writeText(CONFIG.receiver).then(() => {
+        setStatus('Address copied to clipboard.', 'info');
+        setTimeout(clearStatus, 2000);
+      });
+    });
+
+    // ══════════════════════════════════════════════════
+    //  Main button click handler
+    // ══════════════════════════════════════════════════
+    btn.addEventListener('click', async () => {
+      if (currentState === 'done') return;
+
+      if (currentState === 'disconnected') {
+        await connectWallet();
+      } else if (currentState === 'connected') {
+        await executePayment();
+      }
+    });
+
+    // ══════════════════════════════════════════════════
+    //  Step 1: Connect Wallet
+    // ══════════════════════════════════════════════════
+    async function connectWallet() {
+      if (!window.ethereum) {
+        setStatus('No wallet detected. Please install MetaMask or OKX Web3 Wallet.', 'error');
+        return;
+      }
+
+      setButton('<span class="spinner"></span>Connecting...', true);
+
+      try {
+        provider = new ethers.BrowserProvider(window.ethereum);
+        const accounts = await provider.send('eth_requestAccounts', []);
+        userAddress = accounts[0];
+
+        // Check & switch network
+        await ensureBaseChain();
+
+        // Re-init provider after potential chain switch
+        provider = new ethers.BrowserProvider(window.ethereum);
+        signer = await provider.getSigner();
+
+        currentState = 'connected';
+        const short = userAddress.slice(0, 6) + '...' + userAddress.slice(-4);
+        setButton(`<span class="connected-dot"></span>Pay 1 USDC`);
+        setStatus(`Wallet connected: ${short}`, 'info');
+
+      } catch (err) {
+        currentState = 'disconnected';
+        setButton('Connect Wallet');
+
+        if (err.code === 4001 || err?.info?.error?.code === 4001) {
+          setStatus('Connection rejected by user.', 'warning');
+        } else {
+          setStatus(`Connection failed: ${err.message || err}`, 'error');
+        }
+      }
+    }
+
+    // ══════════════════════════════════════════════════
+    //  Step 2: Ensure Base Chain
+    // ══════════════════════════════════════════════════
+    async function ensureBaseChain() {
+      const network = await provider.getNetwork();
+
+      if (Number(network.chainId) === CONFIG.chainId) return;
+
+      setStatus('Switching to Base network...', 'info');
+
+      try {
+        await window.ethereum.request({
+          method: 'wallet_switchEthereumChain',
+          params: [{ chainId: CONFIG.chainIdHex }]
+        });
+      } catch (switchErr) {
+        // Chain not added — add it
+        if (switchErr.code === 4902) {
+          await window.ethereum.request({
+            method: 'wallet_addEthereumChain',
+            params: [{
+              chainId: CONFIG.chainIdHex,
+              chainName: 'Base',
+              nativeCurrency: { name: 'ETH', symbol: 'ETH', decimals: 18 },
+              rpcUrls: [CONFIG.rpcUrl],
+              blockExplorerUrls: ['https://basescan.org']
+            }]
+          });
+        } else {
+          throw switchErr;
+        }
+      }
+    }
+
+    // ══════════════════════════════════════════════════
+    //  Step 3: Execute USDC Payment
+    // ══════════════════════════════════════════════════
+    async function executePayment() {
+      currentState = 'paying';
+      setButton('<span class="spinner"></span>Awaiting signature...', true);
+      clearStatus();
+
+      try {
+        // Re-verify chain in case user switched
+        await ensureBaseChain();
+        provider = new ethers.BrowserProvider(window.ethereum);
+        signer = await provider.getSigner();
+
+        const usdc = new ethers.Contract(CONFIG.usdcContract, ERC20_ABI, signer);
+
+        // Check balance
+        const balance = await usdc.balanceOf(userAddress);
+        if (balance < CONFIG.amount) {
+          const balFormatted = Number(balance) / 10 ** CONFIG.usdcDecimals;
+          setStatus(`Insufficient USDC balance: ${balFormatted.toFixed(2)} USDC. You need at least 1 USDC.`, 'error');
+          currentState = 'connected';
+          setButton('<span class="connected-dot"></span>Pay 1 USDC');
+          return;
+        }
+
+        // Send transaction
+        setStatus('Please confirm the transaction in your wallet...', 'info');
+        const tx = await usdc.transfer(CONFIG.receiver, CONFIG.amount);
+
+        setButton('<span class="spinner"></span>Confirming on-chain...', true);
+        setStatus(`Transaction sent. Waiting for block confirmation...\nTx: ${tx.hash.slice(0, 18)}...`, 'info');
+
+        // Wait for confirmation
+        const receipt = await tx.wait();
+
+        if (receipt.status === 1) {
+          currentState = 'done';
+          setButton('✅ Payment Complete', true, 'btn btn-success');
+          setStatus(
+            `✅ Payment confirmed on Base (Block #${receipt.blockNumber}).<br /><br />` +
+            `Copy your TxHash and paste it into the Strategos Telegram Bot:<br />` +
+            `<span class="tx-hash" onclick="navigator.clipboard.writeText('${tx.hash}').then(()=>this.textContent='Copied!')">${tx.hash}</span>`,
+            'success'
+          );
+        } else {
+          throw new Error('Transaction reverted on-chain.');
+        }
+
+      } catch (err) {
+        currentState = 'connected';
+        setButton('<span class="connected-dot"></span>Pay 1 USDC');
+
+        if (err.code === 'ACTION_REJECTED' || err.code === 4001 || err?.info?.error?.code === 4001) {
+          setStatus('Transaction rejected by user.', 'warning');
+        } else if (err.message?.includes('insufficient')) {
+          setStatus('Insufficient USDC or ETH for gas. Please check your balance.', 'error');
+        } else {
+          setStatus(`Payment failed: ${err.shortMessage || err.message || err}`, 'error');
+        }
+      }
+    }
+
+    // ══════════════════════════════════════════════════
+    //  Listen for account/chain changes
+    // ══════════════════════════════════════════════════
+    if (window.ethereum) {
+      window.ethereum.on('accountsChanged', (accounts) => {
+        if (accounts.length === 0) {
+          currentState = 'disconnected';
+          userAddress = null;
+          setButton('Connect Wallet');
+          clearStatus();
+        } else {
+          userAddress = accounts[0];
+          const short = userAddress.slice(0, 6) + '...' + userAddress.slice(-4);
+          setStatus(`Wallet switched: ${short}`, 'info');
+        }
+      });
+
+      window.ethereum.on('chainChanged', () => {
+        // Reload to re-init provider with new chain
+        window.location.reload();
+      });
+    }
+  </script>
+</body>
+</html>
